@@ -1,6 +1,96 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BREAKLAB | Inventario</title>
-<style>body{background:#090816;color:#f5f1ff;font:18px system-ui;margin:0;padding:30px}main{max-width:780px;margin:40px auto}h1{font-family:Georgia,serif;color:#b18aff;font-size:clamp(2rem,6vw,3.8rem);margin:12px 0}.tag{color:#48e0d0;letter-spacing:3px;font: bold 14px monospace}section{background:#14112a;border:1px solid #52447d;border-radius:18px;padding:25px;margin:20px 0}label{display:block;margin:14px 0}input,button{font:inherit;padding:12px;border:1px solid #8270bd;border-radius:8px;background:#0b091c;color:white}input{width:100px}button{background:#ac85fa;color:#100a20;font-weight:bold;cursor:pointer;margin:6px}button:focus-visible,input:focus-visible{outline:3px solid #48e0d0}pre{white-space:pre-wrap;color:#48e0d0;font-size:1.1em}.fail{color:#ff8eaa}.note{color:#bcb5d0;font-size:15px}</style>
-<main><div class="tag">BREAKLAB // GEMELO 01 · INVENTARIO</div><h1>¿La reserva funciona?</h1><p>Simula una reserva de unidades. Cada solicitud es independiente: no hay base de datos ni modificación de inventario real.</p><section><form id="f"><label>Stock disponible <input id="stock" type="number" value="10" min="0" required></label><label>Cantidad solicitada <input id="cantidad" type="number" value="10" min="1" required></label><button>Reservar</button></form><button type="button" id="normal">Caso normal: 10 / 3</button><button type="button" id="limite">Caso límite: 10 / 10</button><button type="button" id="exceso">Exceso: 10 / 11</button></section><section><div class="tag">RESPUESTA HTTP</div><pre id="out" aria-live="polite">Esperando solicitud...</pre></section><p class="note">Fallamos con propósito · entorno didáctico sin datos reales.</p></main><script>
-const f=document.querySelector('#f'), s=document.querySelector('#stock'), c=document.querySelector('#cantidad'), o=document.querySelector('#out');
-async function run(){o.className='';o.textContent='Consultando...';try{const r=await fetch('/api/reservar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stock:Number(s.value),cantidad:Number(c.value)})});o.className=r.ok?'':'fail';o.textContent='HTTP '+r.status+'\n'+JSON.stringify(await r.json(),null,2)}catch(e){o.className='fail';o.textContent='Error de conexión: '+e.message}}
-f.addEventListener('submit',e=>{e.preventDefault();run()});for(const [id,n] of [['normal',3],['limite',10],['exceso',11]])document.getElementById(id).onclick=()=>{s.value=10;c.value=n;run()};</script></html>
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BREAKLAB | Gemelo 01 · Inventario</title>
+    <meta
+      name="description"
+      content="Laboratorio didáctico de BREAKLAB para validar reservas de inventario y detectar regresiones funcionales."
+    />
+    <link rel="icon" href="/web/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/web/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">BREAKLAB // GEMELO 01 · INVENTARIO</p>
+        <h1>¿La reserva funciona?</h1>
+        <p class="lead">
+          Simula una reserva de unidades. Cada solicitud es independiente: no hay base de datos,
+          no existe persistencia y no se modifica inventario real.
+        </p>
+      </header>
+
+      <section class="panel panel--form" aria-labelledby="titulo-formulario">
+        <div class="panel__header">
+          <h2 id="titulo-formulario">Probar el caso</h2>
+          <p>
+            Usa los datos manualmente o prueba uno de los escenarios sugeridos para contrastar el
+            comportamiento esperado.
+          </p>
+        </div>
+
+        <form id="reserva-form" class="form-grid">
+          <label class="field" for="stock">
+            <span>Stock disponible</span>
+            <input id="stock" name="stock" type="number" value="10" min="0" required />
+          </label>
+
+          <label class="field" for="cantidad">
+            <span>Cantidad solicitada</span>
+            <input id="cantidad" name="cantidad" type="number" value="10" min="1" required />
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="button button--primary">Reservar</button>
+          </div>
+        </form>
+
+        <div class="quick-cases" aria-label="Casos de prueba rápidos">
+          <button type="button" class="button button--secondary" data-stock="10" data-cantidad="3">
+            Caso normal · 10 / 3
+          </button>
+          <button type="button" class="button button--secondary" data-stock="10" data-cantidad="10">
+            Caso límite · 10 / 10
+          </button>
+          <button type="button" class="button button--secondary" data-stock="10" data-cantidad="11">
+            Exceso · 10 / 11
+          </button>
+        </div>
+      </section>
+
+      <div class="layout">
+        <section class="panel" aria-labelledby="titulo-respuesta">
+          <div class="panel__header">
+            <h2 id="titulo-respuesta">Respuesta del servicio</h2>
+            <p>Observa el código HTTP y el cuerpo de la respuesta para validar tu hipótesis.</p>
+          </div>
+
+          <div id="status-chip" class="status-chip" aria-live="polite">Esperando solicitud</div>
+          <pre id="output" class="response-box">Ejecuta una reserva para ver la evidencia aquí.</pre>
+        </section>
+
+        <aside class="panel panel--compact" aria-labelledby="titulo-contrato">
+          <div class="panel__header">
+            <h2 id="titulo-contrato">Contrato funcional</h2>
+            <p>Estos son los comportamientos esperados del sistema.</p>
+          </div>
+
+          <ul class="rules">
+            <li><strong>10 / 3</strong> → HTTP 200, restante 7</li>
+            <li><strong>10 / 10</strong> → HTTP 200, restante 0</li>
+            <li><strong>10 / 11</strong> → HTTP 409, stock insuficiente</li>
+            <li><strong>10 / 0</strong> → HTTP 400, datos inválidos</li>
+          </ul>
+        </aside>
+      </div>
+
+      <footer class="footer-note">
+        Fallamos con propósito · Entorno didáctico sin datos reales.
+      </footer>
+    </main>
+
+    <script src="/web/app.js"></script>
+  </body>
+</html>
