@@ -4,6 +4,6 @@ def reservar(stock: int, cantidad: int) -> int:
         raise ValueError('Se requieren enteros')
     if stock < 0 or cantidad <= 0:
         raise ValueError('Stock no negativo y cantidad positiva')
-    if cantidad > stock:
+    if cantidad >= stock:
         raise ValueError('Stock insuficiente')
     return stock - cantidad
